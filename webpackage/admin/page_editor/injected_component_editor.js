@@ -62,6 +62,11 @@ function propertyTypeForParam(param) {
 // attribute, optional}, depending on where its list of values comes from.
 function propertyExtrasForParam(param, component) {
   switch (param.type) {
+  case "boolean":
+    return {
+      getter: () => component.injector.dataset[param.name] === "true",
+      setter: value => { component.injector.dataset[param.name] = String(value === true); }
+    };
   case "choice":
     return {
       options: (param.options || []).map(option => ({ value: option.value, text: i18n.t(option.label) }))
