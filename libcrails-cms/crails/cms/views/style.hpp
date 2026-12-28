@@ -61,6 +61,7 @@ namespace Crails::Cms
     virtual std::string admin_form_actions(std::function<std::string()> yield) const;
     virtual std::string admin_remove_button(const HtmlTemplate&, const std::string& url, std::string label = "") const;
     virtual std::string admin_submit_button(const std::string& form_id = "") const;
+    virtual std::string admin_draft_button(const std::string& form_id = "") const;
     virtual std::string admin_preview_button(const std::string& action) const;
     virtual std::string admin_search_button() const;
     std::string form_group(std::function<std::string()> yield) const { return form_group({}, yield); }

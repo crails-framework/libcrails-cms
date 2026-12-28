@@ -121,6 +121,26 @@ string Cms::Style::admin_submit_button(const std::string& form_id) const
   return HtmlTemplate::tag("button", attrs, yield);
 }
 
+string Cms::Style::admin_draft_button(const std::string& form_id) const
+{
+  auto yield = []() -> string
+  {
+    return fonticon_tag(FontIcon::Save)
+         + ' '
+         + i18n::t("admin.versions.save-draft");
+  };
+  map<string,string> attrs{
+    {"type", "submit"},
+    {"name", "draft"},
+    {"value", "1"},
+    {"class", confirm_button_classes()}
+  };
+
+  if (form_id.length() > 0)
+    attrs["form"] = form_id;
+  return HtmlTemplate::tag("button", attrs, yield);
+}
+
 string Cms::Style::admin_preview_button(const std::string& action) const
 {
   auto yield = []() -> string

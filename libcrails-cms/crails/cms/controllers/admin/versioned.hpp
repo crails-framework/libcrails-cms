@@ -22,6 +22,10 @@ namespace Crails::Cms
    *    identical, the selected version simply becomes the current one.
    *  - The model's own columns always hold the current version, so the public side
    *    needs no change.
+   *  - PUT  <resource>/:id with a `draft` parameter records the submitted content as
+   *    a new version, but leaves the published content and current version alone.
+   *  - POST <resource>/:id/versions/:version/publish makes a recorded version the
+   *    current one. Answers 204, or 422 if the version doesn't pass validation anymore.
    *  - DELETE <resource>/:id/versions/:version removes a version (never the current one).
    *  - After each save, the oldest versions are pruned so that at most
    *    Settings::max_versions remain, not counting the current one.
@@ -64,6 +68,45 @@ namespace Crails::Cms
           versions.apply(*model, *version);
         }
         render_editor(*model);
+      }
+    }
+
+    // Hides AdminResourceController::update to handle "save without publishing"
+    void update()
+    {
+      if (Super::params["draft"].exists())
+        save_draft();
+      else
+        Super::update();
+    }
+
+    void publish_version()
+    {
+      std::shared_ptr<Model> model = Super::require_resource();
+
+      if (model)
+      {
+        Versions versions(Super::database);
+        std::shared_ptr<VersionModel> version = versions.find(*model, requested_version());
+
+        if (!version)
+        {
+          Super::respond_with(Crails::HttpStatus::not_found);
+          return ;
+        }
+        pending_versions.clear();
+        // Same path as a regular save, so that validations (slug uniqueness) and save hooks apply
+        if (this->edit_resource(*model, version->get_data()))
+        {
+          baseline_version = version->get_number();
+          baseline = versions.snapshot(*model).to_json();
+          this->before_save_resource(*model);
+          Super::database.save(*model);
+          this->after_save_resource(*model);
+          Super::respond_with(Crails::HttpStatus::no_content);
+        }
+        else
+          Super::respond_with(Crails::HttpStatus::unprocessable_entity);
       }
     }
 
@@ -169,6 +212,44 @@ namespace Crails::Cms
     }
 
   private:
+    void save_draft()
+    {
+      std::shared_ptr<Model> model = Super::require_resource();
+
+      if (!model)
+        return ;
+
+      Model published(*model); // what visitors see: its content must not change
+
+      prepare_resource_update(*model);
+      if (this->edit_resource(*model, Super::params[BASE_MODEL::scope]))
+      {
+        Versions versions(Super::database);
+        unsigned int number = baseline_version;
+
+        if (!published.has_versions())
+          published.set_current_version(baseline_version); // the version holding the original content
+        if (versions.snapshot(*model).to_json() != baseline)
+          number = record_version(versions, *model)->get_number();
+        while (published.get_last_version() < model->get_last_version())
+          published.allocate_version_number();
+        Super::database.save(published);
+        // after_save_resource() isn't called: nothing went live
+        for (auto& version : pending_versions)
+          versions.commit(published, *version);
+        pending_versions.clear();
+        versions.prune(published, get_max_versions());
+        Super::flash["info"] = i18n::t("admin.versions.draft-saved");
+        Super::redirect_to(Super::get_url_for(published) + "?version=" + std::to_string(number));
+      }
+      else
+      {
+        Super::received_flash["error"] = i18n::t("admin.flash.resource-not-updated");
+        Super::response.set_status_code(Crails::HttpStatus::unprocessable_entity);
+        render_editor(*model);
+      }
+    }
+
     VersionModel* record_version(Versions& versions, Model& model)
     {
       auto user = Super::user_session.const_get_current_user();

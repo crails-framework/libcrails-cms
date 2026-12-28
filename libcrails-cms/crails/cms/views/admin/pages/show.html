@@ -63,6 +63,9 @@ using namespace Crails::Cms;
 
 <%= style.admin_form_actions() yields %>
   <%= style.admin_submit_button("main-form") %>
+  <% if (model.is_persistent()) do %>
+    <%= style.admin_draft_button("main-form") %>
+  <% end %>
   <%= style.admin_preview_button(route.make("preview")) %>
   <% if (model.is_persistent()) do %>
     <%= style.admin_remove_button(*this, url) %>

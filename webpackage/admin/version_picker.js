@@ -3,7 +3,8 @@ import i18n from "../i18n.js";
 
 // Drives the widget rendered by Crails::Cms::render_version_picker.
 // Picking a version reloads the editor with that version loaded. Nothing is
-// saved: the live version only changes when the form is submitted.
+// saved: the live version only changes when the form is submitted, or with the
+// publish button, which leaves the form (and its unsaved changes) alone.
 export default class VersionPicker {
   constructor(root) {
     this.root = root;
@@ -13,6 +14,52 @@ export default class VersionPicker {
     this.deleteButton = root.querySelector("[data-version-picker-delete]");
     if (this.deleteButton)
       this.deleteButton.addEventListener("click", () => this.onDelete());
+    this.publishButton = root.querySelector("[data-version-picker-publish]");
+    if (this.publishButton)
+      this.publishButton.addEventListener("click", () => this.onPublish());
+  }
+
+  onPublish() {
+    const watcher = window.mainFormWatcher;
+
+    if (watcher && watcher.isDirty && !window.confirm(i18n.t("admin.versions.publish-unsaved")))
+      return;
+    this.publish(this.select.value);
+  }
+
+  publish(number) {
+    const token = document.querySelector("[name='csrf-token']");
+    const body = new URLSearchParams(token ? { "csrf-token": token.value } : {});
+    const url = `${this.root.dataset.route}/${encodeURIComponent(number)}/publish`;
+
+    this.publishButton.disabled = true;
+    fetch(url, { method: "POST", body, redirect: "manual", headers: { "Accept": "text/html" } })
+      .then(response => {
+        if (response.status !== 204)
+          throw new Error(`publication failed with status ${response.status}`);
+        this.markAsLive(number);
+      })
+      .catch(error => {
+        console.error(error);
+        window.alert(i18n.t("admin.versions.publish-failed"));
+      })
+      .finally(() => { this.publishButton.disabled = false; });
+  }
+
+  markAsLive(number) {
+    const suffix = ` (${this.root.dataset.liveLabel})`;
+
+    for (const option of this.select.options) {
+      if (option.textContent.endsWith(suffix))
+        option.textContent = option.textContent.slice(0, -suffix.length);
+      if (option.value == number)
+        option.textContent += suffix;
+    }
+    this.root.dataset.current = number;
+    this.root.classList.remove("cms-version-pending");
+    this.publishButton.hidden = true;
+    if (this.deleteButton)
+      this.deleteButton.hidden = true;
   }
 
   onDelete() {
