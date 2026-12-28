@@ -42,11 +42,13 @@ export default class extends Dialog {
   }
 
   renderList(componentEditor) {
-    const types = Object.keys(componentEditor.componentTypes);
+    const types = Object.keys(componentEditor.componentTypes)
+      .map(type => ({ type, name: i18n.t(`admin.page-editor.components.${type}`) }))
+      .sort((a, b) => a.name.localeCompare(b.name));
     const ul = document.createElement("ul");
     const layout = componentEditor.layout;
 
-    for (let type of types) {
+    for (let { type, name } of types) {
       const li = document.createElement("li");
       const title = document.createElement("div");
       const description = document.createElement("div");
@@ -54,7 +56,7 @@ export default class extends Dialog {
 
       Style.apply("card", li);
       li.dataset.type = type.toString();
-      title.textContent = i18n.t(`admin.page-editor.components.${type}`);
+      title.textContent = name;
       title.dataset.role = "title";
       description.textContent = getComponentDescription(layout, type);
       description.dataset.role = "description";
