@@ -16,6 +16,7 @@ const Crails::Cms::NewsFeed @newsfeed = Crails::Cms::NewsFeed(rss);
 const Crails::Cms::SiteMap::Controller* sitemap = Crails::Cms::SiteMap::Controller::singleton::get();
 
 // END LINKING
+<%= csrf_meta_tag() %>
 
 <% if (canonical_url.length()) do -%>
   <%= tag("link", {{"rel","canonical"},{"href",canonical_url}}) %>
