@@ -2,6 +2,7 @@
 #include "../../../views/layout.hpp"
 #include "../../../views/injector.hpp"
 #include "../../../views/admin/script_initializer.hpp"
+#include "../../../plugins.hpp"
 #include "../../../autogen/assets.hpp"
 #include <iomanip>
 
@@ -11,6 +12,7 @@ const Crails::Cms::LayoutVariables variables = cms_layout.get_variables();
 std::string @form_id;
 std::string @field_name;
 std::string @mode = "default";
+const Crails::Cms::Plugins* plugins = Crails::Cms::Plugins::singleton::get();
 
 // END LINKING
 
@@ -53,6 +55,9 @@ std::string @mode = "default";
     const editorReady = Cms.waitFor(function() { return typeof <%= cms_layout.get_component_layout_name() %> != "undefined"; });
 
     stylesheets.push(<%= [](std::ostream& ss) { ss << std::quoted(CrailsCmsAssets::content_tools_css); } %>);
+    <% if (plugins && plugins->has_plugins()) do -%>
+      stylesheets.push(<%= [](std::ostream& ss) { ss << std::quoted(Crails::Cms::Plugins::application_css_uri); } %>);
+    <% end -%>
 
     <% for (const auto& javascript : cms_layout.get_javascripts()) do -%>
       javascripts.push(<%= [&javascript](std::ostream& ss) { ss << std::quoted(javascript); } %>);
