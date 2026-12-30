@@ -11,6 +11,7 @@ const Crails::Cms::OpenGraph* @open_graph = nullptr;
 const Crails::Cms::Plugins* plugins = Crails::Cms::Plugins::singleton::get();
 const Crails::Cms::LayoutVariables& variables = settings.get_layout().get_variables();
 const std::string @rss = "";
+const bool @matomo_allowed = false;
 const std::string @canonical_url = "";
 const Crails::Cms::NewsFeed @newsfeed = Crails::Cms::NewsFeed(rss);
 const Crails::Cms::SiteMap::Controller* sitemap = Crails::Cms::SiteMap::Controller::singleton::get();
@@ -51,7 +52,7 @@ const Crails::Cms::SiteMap::Controller* sitemap = Crails::Cms::SiteMap::Controll
   <%= tag("link", {{"rel","webmention"},{"href",settings.get_webmention_url()}}) %>
 <% end -%>
 
-<% if (settings.get_matomo_url().length()) do -%>
+<% if (matomo_allowed && settings.get_matomo_url().length()) do -%>
   <%= partial("layouts/matomo", {
     {"matomo_hostname", std::string_view(settings.get_matomo_url())},
     {"matomo_id", settings.get_matomo_id()}

@@ -40,6 +40,11 @@ void Crails::Cms::Controller::respond_with(HttpStatus status)
     Super::respond_with(status);
 }
 
+bool Crails::Cms::Controller::must_show_consent_banner() const
+{
+  return settings && !settings->get_matomo_url().empty();
+}
+
 void Crails::Cms::Controller::initialize()
 {
   Super::initialize();
@@ -53,7 +58,16 @@ void Crails::Cms::Controller::initialize()
     if (public_url.length())
       vars["canonical_url"] = "https://" + public_url + target;
   }
+  if (Crails::Consent::Registry::singleton::get())
+    initialize_cookie_consent();
   vars["render_footer"] = true;
+}
+
+void Crails::Cms::Controller::initialize_cookie_consent()
+{
+  vars["matomo_allowed"] = Crails::Consent::Choice(request).allows("analytics");
+  if (must_show_consent_banner())
+    vars["consent_banner"] = Crails::Consent::banner(request);
 }
 
 void Crails::Cms::Controller::prepare_open_graph()

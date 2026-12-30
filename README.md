@@ -43,3 +43,24 @@ This CMS is currently in development. To use it and customize it, it's best to b
 Further developments will include a Command Line Interface tool to quickly scaffold new projects and extend on the default features.
 
 Additional core features are also in the works, including marketplace, booking and blogging.
+
+## Cookie consent
+
+Matomo (enabled by a non-empty `matomo_url` setting) is only loaded once the visitor accepts
+audience measurement. `initialize_cms_routes` declares it and mounts `/consent`.
+
+Your layouts must print the banner, or visitors are never asked and nothing is measured:
+
+```
+std::string @consent_banner = "";
+// END LINKING
+<%= consent_banner %>
+```
+
+Link to `/consent` from every page, so that visitors can change their mind.
+
+The registry's version is "1". To set another one, or declare more trackers, instantiate
+`Crails::Consent::Registry` before the routes are initialized.
+
+The banner's texts are loaded by `libcrails-i18n`: copy and load the `locales/` files of
+`libcrails-consent` (the dialog) and of this package (Matomo), in the languages you need.

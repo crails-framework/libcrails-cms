@@ -1,5 +1,6 @@
 #pragma once
 #include <crails/odb/controller.hpp>
+#include <crails/consent/cookie_consent_controller.hpp>
 #include <crails/controller/i18n.hpp>
 #include "../opengraph.hpp"
 #include "../models/editable.hpp"
@@ -9,9 +10,11 @@ namespace Crails::Cms
 {
   class User;
 
-  class Controller : public Crails::Odb::Controller<Crails::I18nController>
+  class Controller : public Crails::Consent::CookieConsentController<Crails::Odb::Controller<Crails::I18nController>>
   {
-    typedef Crails::Odb::Controller<Crails::I18nController> Super;
+    typedef Crails::Consent::CookieConsentController<Crails::Odb::Controller<Crails::I18nController>> Super;
+
+    void initialize_cookie_consent();
   protected:
     Controller(Crails::Context& context) : Super(context)
     {
@@ -19,6 +22,7 @@ namespace Crails::Cms
     }
 
     void initialize();
+    bool must_show_consent_banner() const override;
     virtual void respond_with(Crails::HttpStatus status);
 
     void prepare_open_graph();
