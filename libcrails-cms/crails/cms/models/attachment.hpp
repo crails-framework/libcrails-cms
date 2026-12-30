@@ -2,9 +2,9 @@
 #include <crails/odb/model.hpp>
 #include <crails/datatree.hpp>
 #include <crails/attachment.hpp>
-#include <crails/image.hpp>
+#include <crails/image/responsive.hpp>
 #include <crails/audiofile.hpp>
-#include <crails/videofile.hpp>
+#include <crails/video/responsive.hpp>
 #include "taggable.hpp"
 
 namespace Crails::Cms
@@ -25,6 +25,7 @@ namespace Crails::Cms
     static const std::string scope;
     static const std::string plural_scope;
     static const std::string view;
+    static const std::string public_path; // stable URLs: they survive a new upload
 
     template<typename QUERY>
     static QUERY default_order_by(QUERY query) { return query + "ORDER BY" + QUERY::created_at + "DESC"; }
@@ -49,6 +50,7 @@ namespace Crails::Cms
 
     void edit(Data);
     void merge_data(Data) const;
+    void merge_media_data(Data) const; // the sizes available for images and videos
     std::string to_json() const;
     void set_name(const std::string& value) { this->name = value; }
     const std::string& get_name() const { return name; }
@@ -64,7 +66,8 @@ namespace Crails::Cms
     AttachmentType get_type() const { return static_cast<AttachmentType>(type); }
 
     Crails::Attachment as_attachment() const { return Crails::Attachment(resource); }
-    Crails::BasicImage as_image() const { return Crails::BasicImage(resource); }
+    Crails::Image::Responsive as_image() const { return Crails::Image::Responsive(resource); }
+    Crails::Video::Responsive as_video() const { return Crails::Video::Responsive(resource); }
     Crails::BasicImage get_miniature() const { return Crails::BasicImage(miniature); }
     void set_miniature(Crails::BasicImage value) { miniature = value; }
 

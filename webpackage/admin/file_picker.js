@@ -169,6 +169,13 @@ export default class extends CmsDialog {
       audio.appendChild(source);
       miniature.appendChild(audio);
     }
+    else if (file.media?.renditions) {
+      const poster = document.createElement("img");
+
+      poster.src = `${file.url}/poster`;
+      poster.style.maxWidth = "100%";
+      miniature.appendChild(poster);
+    }
     else if (file.mimetype.startsWith("video/")) {
       const video = document.createElement("video");
       const source = document.createElement("source");
@@ -178,7 +185,8 @@ export default class extends CmsDialog {
       video.appendChild(source);
       miniature.appendChild(video);
     }
-    if (file.processing)
+    // Videos can be used while their renditions are being generated
+    if (file.processing && !file.media?.renditions)
       item.classList.add("file-processing");
     else
       item.addEventListener("click", this.onFilePicked.bind(this, file));

@@ -1,4 +1,5 @@
 import FilePicker from "../../file_picker.js";
+import {imageAttributes} from "../../media.js";
 
 window.attemptDirectAction = false;
 
@@ -29,16 +30,18 @@ class ImageUploader {
   onFilePicked(file) {
     ImageUploader.imagePath = `/attachments/by-id/${file.id}`;
     ImageUploader.imageSize = [file.width, file.height];
+    ImageUploader.imageAttributes = imageAttributes({ url: ImageUploader.imagePath, media: file.media });
     this.onSave();
   }
 
   onSave() {
-    this.dialog.save(ImageUploader.imagePath, ImageUploader.imageSize);
+    this.dialog.save(ImageUploader.imagePath, ImageUploader.imageSize, { ...ImageUploader.imageAttributes });
   }
 }
 
 ImageUploader.imagePath = "image.png";
 ImageUploader.imageSize = [350,350];
+ImageUploader.imageAttributes = {};
 
 export default function (dialog) {
   return new ImageUploader(dialog);

@@ -1,3 +1,4 @@
+import {imageAttributes} from "../media.js";
 import GridComponentEditor from "./grid_component_editor.js";
 import {HistoryAction} from "./actions.js";
 import indent from "indent.js";
@@ -122,7 +123,12 @@ export default class extends GridComponentEditor() {
       title: i18n.t("admin.image-library"),
       mimetype: "image/*",
       filePicked: file => {
-        this.htmlEditor.$editor.insert(`<img src="${file.url}" />`);
+        const image = document.createElement("img");
+
+        image.setAttribute("src", file.url);
+        for (let [name, value] of Object.entries(imageAttributes(file)))
+          image.setAttribute(name, value);
+        this.htmlEditor.$editor.insert(image.outerHTML);
       }
     }).open();
   }

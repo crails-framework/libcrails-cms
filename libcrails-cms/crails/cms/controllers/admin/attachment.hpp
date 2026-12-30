@@ -1,6 +1,6 @@
 #pragma once
 #include "resource.hpp"
-#include "../../models/attachment.hpp"
+#include "../../attachment_processing.hpp"
 #include <crails/logger.hpp>
 #include <thread>
 
@@ -102,72 +102,96 @@ namespace Crails::Cms
       model.set_name(file.name);
       model.set_mimetype(file.mimetype);
       model.set_resource(attachment);
+      model.set_processing(false);
       if (file.mimetype.find("image/") == 0)
       {
+        auto image = model.as_image();
+
+        if (image.prepare_variants(image_variant_widths()))
+          model.set_resource(image);
         auto miniature = model.as_image()
           .cropped(miniature_size.first, miniature_size.second, Crails::BasicImage::PreserveAspectRatio);
         model.set_type(Crails::Cms::ImageAttachment);
         model.set_miniature(miniature);
       }
       else if (file.mimetype.find("audio/") == 0)
+      {
         model.set_type(Crails::Cms::AudioAttachment);
+        model.set_processing(!is_acceptable_audio_format(file.mimetype));
+      }
       else if (file.mimetype.find("video/") == 0)
+      {
         model.set_type(Crails::Cms::VideoAttachment);
+        model.set_processing(prepare_video(model));
+      }
       Super::database.save(model);
-      if (enforce_acceptable_format(model))
-        model.set_processing(true);
-      Super::database.save(model);
+      if (model.get_processing() || (model.get_type() == Crails::Cms::ImageAttachment && !model.as_image().get_variants().empty()))
+      {
+        Super::database.commit(); // the thread must find it
+        process_media(model);
+      }
+    }
+
+    virtual std::vector<unsigned int> image_variant_widths() const
+    {
+      return Crails::Image::Responsive::default_variant_widths;
+    }
+
+    virtual std::vector<unsigned int> video_rendition_sizes() const
+    {
+      return Crails::Video::Responsive::default_rendition_sizes;
+    }
+
+    virtual std::vector<std::string> video_rendition_formats() const
+    {
+      return Crails::Video::Responsive::default_rendition_formats;
     }
 
     virtual std::vector<std::string_view> get_acceptable_audio_formats() const
     {
-      return std::vector<std::string_view>{"audio/mp3"};
+      return std::vector<std::string_view>{"audio/mpeg", "audio/mp3"};
     }
 
-    virtual std::vector<std::string_view> get_acceptable_video_formats() const
+    // Override to queue a task calling Crails::Cms::process_attachment<Model>(id) instead
+    virtual void process_media(const Model& model)
     {
-      return std::vector<std::string_view>{"video/mpeg", "video/mp4", "video/webm"};
+      const Crails::Odb::id_type id = model.get_id();
+
+      // The thread outlives the request: it keeps the request's choice of database
+      const auto resolver = Super::database.database_name_resolver;
+
+      Super::start_thread([id, resolver]() { Crails::Cms::process_attachment<Model>(id, resolver); });
     }
 
-    virtual bool enforce_acceptable_format(Model& model)
+  private:
+    bool is_acceptable_audio_format(const std::string& mimetype) const
     {
-      auto find = [](const std::vector<std::string_view>& a, const std::string& b) -> bool { return std::find(a.begin(), a.end(), b) != a.end(); };
+      const auto formats = get_acceptable_audio_formats();
 
-      if (model.get_mimetype().find("audio/") == 0 && !find(get_acceptable_audio_formats(), model.get_mimetype()))
-        start_convert_task<Crails::AudioFile>(Crails::AudioFile::Mp3Format, model);
-      else if (model.get_mimetype().find("video/") == 0 && !find(get_acceptable_video_formats(), model.get_mimetype()))
-        start_convert_task<Crails::VideoFile>(Crails::VideoFile::Mp4Format, model);
-      else
-        return false;
-      return true;
+      return std::find(formats.begin(), formats.end(), mimetype) != formats.end();
     }
 
-    template<typename MEDIA_TYPE>
-    void start_convert_task(typename MEDIA_TYPE::Format format, const Model& model)
+    // Returns false for a video which cannot have renditions: it is served as uploaded
+    bool prepare_video(Model& model) const
     {
-      Super::start_thread([model, format]()
+      auto video = model.as_video();
+
+      try
       {
-        logger << Logger::Info << "AdminAttachmentController: converting attachment "
-                               << model.get_id() << Logger::endl;
-        Model model2(model);
-        MEDIA_TYPE source(model.get_resource());
-        MEDIA_TYPE target = source.as_format(format);
-
-        source.link_to(target);
-        model2.set_resource(target);
-        model2.set_mimetype(target.get_mimetype());
-        model2.set_processing(false);
+        if (video.prepare_renditions(video_rendition_sizes(), video_rendition_formats()))
         {
-          Odb::Connection database;
-          database.rollback_on_destruction = false;
-          database.save(model2);
-          database.commit();
+          model.set_resource(video);
+          return true;
         }
-        logger << Logger::Info << "AdminAttachmentController: done converting media "
-                               << model.get_id() << " to " << target.get_mimetype() << Logger::endl;
-      });
+      }
+      catch (const std::exception& error)
+      {
+        logger << Logger::Error << "AdminAttachmentController: " << video << ": " << error.what() << Logger::endl;
+      }
+      return false;
     }
 
+  public:
     void new_()
     {
       Super::vars["page_subtitle"] = i18n::t("admin.new-attachment");

@@ -142,8 +142,12 @@ function attrKey(el, name) {
   return value;
 }
 
+// The srcset and sizes the editor derives from a src follow it
+const followsSrc = (el, name) =>
+  (name === "srcset" || name === "sizes") && !!el.getAttribute("src")?.includes("#w=");
+
 function relevantAttrNames(el) {
-  return el.getAttributeNames().filter(name => !IGNORED_ATTRS.has(name));
+  return el.getAttributeNames().filter(name => !IGNORED_ATTRS.has(name) && !followsSrc(el, name));
 }
 
 function setAttr(el, name, value) {
@@ -610,7 +614,12 @@ function applyNode(node, selection, options) {
 
     switch (change.kind) {
     case "attr":
-      if (choice === true) setAttr(change.t, change.name, change.to);
+      if (choice !== true) break;
+      setAttr(change.t, change.name, change.to);
+      if (change.name === "src") {
+        for (const name of ["srcset", "sizes"])
+          setAttr(change.t, name, change.s.getAttribute(name));
+      }
       break;
     case "shelltext":
       if (choice === true)

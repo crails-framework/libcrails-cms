@@ -6,6 +6,7 @@ import InjectorOptionPicker from "../injector_option_picker.js";
 import MultiplePictureInput from "./multiple_picture_input.js";
 import VideoInput from "./video_input.js";
 import makeIconPickerInput from "./icon_picker_input.js";
+import {imageUrl, videoSources} from "../media.js";
 import Style from "../../style.js";
 
 function makeUrlPickerInput(input) {
@@ -34,12 +35,41 @@ function makeFilePickerInput(input, title, options) {
     const dialog = new FilePicker(options);
     dialog.title = title;
     dialog.plugin.filePicked = function(file) {
-      input.value = file.url;
+      input.value = options.value ? options.value(file) : file.url;
       input.dataset.alt = file.description;
     };
     dialog.open();
   });
   return button;
+}
+
+// Picking one video fills all of its sources, and its poster
+function makeVideoSourcesInput(editor, inputGroup, input) {
+  const name = document.createElement("span");
+  const updateName = function() {
+    const template = document.createElement("template");
+
+    template.innerHTML = input.value;
+    name.textContent = template.content.querySelector("source[data-name]")?.dataset.name
+                    || i18n.t("admin.page-editor.no-value");
+  };
+
+  input.type = "hidden";
+  Style.apply("badge", name);
+  inputGroup.appendChild(name);
+  inputGroup.appendChild(makeFilePickerInput(input, i18n.t("admin.video-library"), {
+    mimetype: "video/*",
+    value: file => {
+      const markup = videoSources(document, file);
+
+      input.value = markup;
+      if (editor.inputs.poster)
+        editor.inputs.poster.value = file.media?.renditions ? `${file.url}/poster` : "";
+      updateName();
+      return markup;
+    }
+  }));
+  updateName();
 }
 
 function makeCheckboxInput(input, label) {
@@ -243,8 +273,11 @@ export default class {
     case "image":
     case "picture":
       inputGroup.appendChild(
-        makeFilePickerInput(input, i18n.t("admin.image-library"), { mimetype: "image/*" })
+        makeFilePickerInput(input, i18n.t("admin.image-library"), { mimetype: "image/*", value: imageUrl })
       );
+      break ;
+    case "video-sources":
+      makeVideoSourcesInput(this, inputGroup, input);
       break ;
     case "videos":
       new VideoInput(input);

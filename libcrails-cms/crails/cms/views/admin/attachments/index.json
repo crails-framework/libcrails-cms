@@ -30,7 +30,10 @@ json([&]()
     if (model->get_type() == Crails::Cms::ImageAttachment)
     {
       const Crails::BasicImage miniature = model->get_miniature();
-      auto size = model->as_image().size();
+      const auto image = model->as_image();
+      auto size = pair<size_t, size_t>(image.get_dimensions());
+      if (!size.first)
+        size = image.size();
       auto miniature_size = miniature.size();
 
       json("width", size.first);
@@ -40,6 +43,9 @@ json([&]()
       json("miniature_width", miniature_size.first);
       json("miniature_height", miniature_size.second);
     }
+    DataTree media;
+    model->merge_media_data(media.as_data());
+    json("media", media.as_data());
     if (model->get_processing())
       json("processing", true);
   });

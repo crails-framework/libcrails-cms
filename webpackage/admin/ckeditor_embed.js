@@ -3,6 +3,7 @@ import ButtonView from '@ckeditor/ckeditor5-ui/src/button/buttonview';
 import CmsPicker from "./file_picker.js";
 import toolbarIcon from './icons/picture.svg';
 import i18n from "../i18n.js";
+import {imageAttributes} from "./media.js";
 
 export default class extends Plugin {
   static toolName = "cmsPictureEmbed";
@@ -33,6 +34,13 @@ export default class extends Plugin {
 
   filePicked(file) {
     console.log("File picked", file);
-    this.editor.execute("insertImage", { source: file.url });
+    const source = { src: file.url, ...imageAttributes(file) };
+
+    if (source.srcset) {
+      delete source.sizes; // CKEditor writes its own
+      source.width = file.width;
+      source.height = file.height;
+    }
+    this.editor.execute("insertImage", { source: source });
   }
 }

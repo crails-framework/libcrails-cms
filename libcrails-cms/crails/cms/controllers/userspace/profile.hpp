@@ -130,7 +130,9 @@ namespace Crails::Cms::Userspace
       Crails::BasicImage source, resized;
 
       source.use_uploaded_file(file);
+      source.strip_metadata();
       resized = source.resized(200, 200, Crails::BasicImage::PreserveAspectRatio);
+      source.cleanup_files();
       user.set_attached_avatar(resized);
     }
   };

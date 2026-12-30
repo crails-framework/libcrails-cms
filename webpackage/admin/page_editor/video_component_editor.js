@@ -1,28 +1,5 @@
 import GridComponentEditor from "./grid_component_editor.js";
 
-function setDisplayOnVideoSource(element, data) {
-  const gridModel = GridComponentEditor.model;
-  const maxSize = Object.keys(gridModel.sizes).length - 1;
-  const display = parseInt(data.display);
-  const minWidth = data.display < maxSize ? gridModel.widthFromSize(display) : undefined;
-
-  element.media = minWidth === undefined
-    ? 'all'
-    : `all and (min-width: ${minWidth}px)`;
-  element.dataset.display = data.display;
-}
-
-function createVideoSource(document, data) {
-  const element = document.createElement("source");
-
-  element.dataset.name = data.name;
-  element.src = data.url;
-  element.type = data.mimetype;
-  if (data.display !== undefined)
-    setDisplayOnVideoSource(element, data);
-  return element;
-}
-
 export default class extends GridComponentEditor() {
   constructor(parent, element, components) {
     if (!element)
@@ -35,14 +12,14 @@ export default class extends GridComponentEditor() {
   }
 
   initializeProperties() {
-    this.properties.sources  = { type: "videos", target: this,       attribute: "sources" };
-    this.properties.poster   = { type: "image",  target: this.video, attribute: "poster" };
-    this.properties.controls = { type: "bool",   target: this.video, attribute: "controls" };
-    this.properties.autoplay = { type: "bool",   target: this.video, attribute: "autoplay" };
-    this.properties.loop     = { type: "bool",   target: this.video, attribute: "loop" };
-    this.properties.muted    = { type: "bool",   target: this,       attribute: "muted" };
-    this.properties.inline   = { type: "bool",   target: this.video, attribute: "playsInline" };
-    this.properties.noPnP    = { type: "bool",   target: this.video, attribute: "disablePictureInPicture" };
+    this.properties.sources  = { type: "video-sources", target: this, attribute: "sources" };
+    this.properties.poster   = { type: "image",  target: this.video,  attribute: "poster" };
+    this.properties.controls = { type: "bool",   target: this.video,  attribute: "controls" };
+    this.properties.autoplay = { type: "bool",   target: this.video,  attribute: "autoplay" };
+    this.properties.loop     = { type: "bool",   target: this.video,  attribute: "loop" };
+    this.properties.muted    = { type: "bool",   target: this,        attribute: "muted" };
+    this.properties.inline   = { type: "bool",   target: this.video,  attribute: "playsInline" };
+    this.properties.noPnP    = { type: "bool",   target: this.video,  attribute: "disablePictureInPicture" };
     super.initializeProperties();
   }
 
@@ -51,30 +28,14 @@ export default class extends GridComponentEditor() {
     super.bindElements();
   }
 
+  // The value is the markup of the <source> elements
   set sources(value) {
-    this.video.innerHTML = "";
-    value = JSON.parse(value);
-    value.forEach(data => {
-      this.video.appendChild(
-        createVideoSource(this.document, data)
-      );
-    });
+    this.video.innerHTML = value || "";
+    this.video.load();
   }
 
   get sources() {
-    const elements = this.video.querySelectorAll("source");
-    const result = [];
-
-    for (let element of elements) {
-      const data = {
-        name: element.dataset.name,
-        url: element.src,
-        mimetype: element.type,
-        display: element.dataset.display
-      };
-      result.push(data);
-    }
-    return JSON.stringify(result);
+    return this.video.innerHTML.replace(/\n\s*/g, ""); // a text input drops newlines
   }
 
   get muted() {

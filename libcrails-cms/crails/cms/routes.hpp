@@ -124,6 +124,9 @@ namespace Crails::Cms
     {
       set_path_for<CONTROLLER>(router);
       router.match_action("GET", "/:id/thumbnail", CONTROLLER, thumbnail);
+      router.match_action("GET", "/:id/w/:width", CONTROLLER, image_variant);
+      router.match_action("GET", "/:id/v/:size/:format", CONTROLLER, video_rendition);
+      router.match_action("GET", "/:id/poster", CONTROLLER, poster);
       router.match_action("GET", "/:id", CONTROLLER, show);
     }
 
