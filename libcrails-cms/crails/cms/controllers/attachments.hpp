@@ -20,7 +20,7 @@ namespace Crails::Cms
     void initialize()
     {
       if (require_attachment())
-        Super::initialize();
+        initialize_file_request();
     }
 
     // A prepared video is served as its best mp4, once there is one
@@ -33,10 +33,10 @@ namespace Crails::Cms
         for (const auto& rendition : video.get_renditions())
         {
           if (rendition.format == "mp4" && std::filesystem::exists(video.get_rendition_filepath(rendition)))
-            return Super::redirect_to(video.get_rendition_url(rendition));
+            return redirect_to_file(video.get_rendition_url(rendition));
         }
       }
-      Super::redirect_to(model->as_attachment().get_url());
+      redirect_to_file(model->as_attachment().get_url());
     }
 
     // The smallest variant at least as wide as requested
@@ -51,9 +51,9 @@ namespace Crails::Cms
       for (const auto& variant : variants)
       {
         if (variant.width >= width)
-          return Super::redirect_to(image.get_variant_url(variant));
+          return redirect_to_file(image.get_variant_url(variant));
       }
-      Super::redirect_to(variants.empty() ? image.get_url() : image.get_variant_url(variants.back()));
+      redirect_to_file(variants.empty() ? image.get_url() : image.get_variant_url(variants.back()));
     }
 
     // Not found until generated: browsers then try the next <source>
@@ -67,7 +67,7 @@ namespace Crails::Cms
       {
         if (rendition.size == size && rendition.format == format
             && std::filesystem::exists(video.get_rendition_filepath(rendition)))
-          return Super::redirect_to(video.get_rendition_url(rendition));
+          return redirect_to_file(video.get_rendition_url(rendition));
       }
       Super::respond_with(Crails::HttpStatus::not_found);
     }
@@ -77,7 +77,7 @@ namespace Crails::Cms
       const auto video = model->as_video();
 
       if (model->get_type() == Crails::Cms::VideoAttachment && std::filesystem::exists(video.get_poster_filepath()))
-        Super::redirect_to(video.get_poster_url());
+        redirect_to_file(video.get_poster_url());
       else
         Super::respond_with(Crails::HttpStatus::not_found);
     }
@@ -85,12 +85,27 @@ namespace Crails::Cms
     void thumbnail()
     {
       if (model->get_mimetype().find("image/") == 0)
-        Super::redirect_to(model->get_miniature().get_url());
+        redirect_to_file(model->get_miniature().get_url());
       else
         Super::respond_with(Crails::HttpStatus::not_found);
     }
 
+  protected:
+    // These actions only redirect to a file: the application's page setup (settings,
+    // layout, consent banner) is skipped. Call Super::initialize() here if you need it.
+    virtual void initialize_file_request() {}
+
+    // How long browsers may remember where a file is, in seconds
+    virtual unsigned int redirect_max_age() const { return 300; }
+
   private:
+    void redirect_to_file(const std::string& url)
+    {
+      if (!model->get_processing())
+        Super::response.set_header(Crails::HttpHeader::cache_control, "private, max-age=" + std::to_string(redirect_max_age()));
+      Super::redirect_to(url);
+    }
+
     unsigned int number_param(const char* name) const
     {
       return std::atoi(Super::params[name].template as<std::string>().c_str());

@@ -14,8 +14,10 @@ void Cms::SiteMap::Controller::as_json_request(Context& context, function<void()
   if (controller)
   {
     DataTree response;
+    Crails::Odb::Connection database;
 
-    controller->indexes.merge(response.as_data());
+    controller->prepare_connection(context, database);
+    controller->indexes.merge(response.as_data(), database);
     body = response.to_json();
     context.response.set_header("Content-Type", "application/json");
     context.response.set_body(body.c_str(), body.length());
@@ -64,7 +66,9 @@ void Cms::SiteMap::Controller::handle_robots_request(Crails::Context& context, c
 
 void Cms::SiteMap::Controller::handle_robots(Crails::Context& context, const string& prefix) const
 {
-  auto settings = find_settings();
+  Crails::Odb::Connection database;
+  prepare_connection(context, database);
+  auto settings = find_settings(database);
   string robots_txt;
 
   robots_txt = "Sitemap: https://" + settings->get_public_url() + prefix;
@@ -78,10 +82,12 @@ void Cms::SiteMap::Controller::handle_urlset_request(Context& context, const str
 
   if (it != indexes.end())
   {
-    auto settings = find_settings();
+    Crails::Odb::Connection database;
+    prepare_connection(context, database);
+    auto settings = find_settings(database);
 
     context.response.set_status_code(HttpStatus::ok);
-    it->second->render("https://" + settings->get_public_url(), context.response);
+    it->second->render("https://" + settings->get_public_url(), context.response, database);
   }
   else
   {
@@ -92,10 +98,12 @@ void Cms::SiteMap::Controller::handle_urlset_request(Context& context, const str
 
 void Cms::SiteMap::Controller::handle_sitemapindex_request(Context& context) const
 {
-  auto settings = find_settings();
+  Crails::Odb::Connection database;
+  prepare_connection(context, database);
+  auto settings = find_settings(database);
 
   context.response.set_status_code(HttpStatus::ok);
-  indexes.render("https://" + settings->get_public_url(), context.response);
+  indexes.render("https://" + settings->get_public_url(), context.response, database);
 }
 
 void Cms::SiteMap::Controller::initialize_plugin_indexes()

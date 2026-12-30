@@ -20,9 +20,9 @@ static time_t latest_update_for(const UrlSet& urls)
   return result;
 }
 
-void Index::merge(Data data) const
+void Index::merge(Data data, Crails::Odb::Connection& database) const
 {
-  for (const Url& url : url_set())
+  for (const Url& url : url_set(database))
   {
     DataTree object;
 
@@ -32,24 +32,24 @@ void Index::merge(Data data) const
   }
 }
 
-void Map::merge(Data data) const
+void Map::merge(Data data, Crails::Odb::Connection& database) const
 {
   for (auto it = begin() ; it != end() ; ++it)
   {
     const Index& index = *(it->second);
     const string& name(it->first);
 
-    index.merge(data[name]);
+    index.merge(data[name], database);
   }
 }
 
-void Index::render(const string& host_url, RenderTarget& target) const
+void Index::render(const string& host_url, RenderTarget& target, Crails::Odb::Connection& database) const
 {
   ostringstream stream;
 
   stream << "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
          << "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
-  for (const Url& url : url_set())
+  for (const Url& url : url_set(database))
   {
     double priority = static_cast<double>(url.priority) / 10;
     stream << "<url>"
@@ -63,7 +63,7 @@ void Index::render(const string& host_url, RenderTarget& target) const
   target.set_body(stream.str());
 }
 
-void Map::render(const string& host_url, RenderTarget& target) const
+void Map::render(const string& host_url, RenderTarget& target, Crails::Odb::Connection& database) const
 {
   const Crails::Cms::Routes& routes = Cms::Routes::singleton::require();
   ostringstream stream;
@@ -72,7 +72,7 @@ void Map::render(const string& host_url, RenderTarget& target) const
          << "<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">";
   for (auto it = begin() ; it != end() ; ++it)
   {
-    const UrlSet urls = it->second->url_set();
+    const UrlSet urls = it->second->url_set(database);
     const string name(it->first);
 
     if (urls.size() > 0)

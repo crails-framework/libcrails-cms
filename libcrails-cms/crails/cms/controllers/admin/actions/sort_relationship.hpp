@@ -5,9 +5,9 @@
 namespace Crails::Cms
 {
   template<typename MODEL>
-  bool sort_model_action(Crails::Params& params, odb::query<MODEL> criteria = odb::query<MODEL>(true))
+  bool sort_model_action(Crails::Odb::Connection& connection, Crails::Params& params, odb::query<MODEL> criteria = odb::query<MODEL>(true))
   {
-    Crails::Odb::ConnectionHandle database;
+    Crails::Odb::ConnectionHandle database(connection);
     std::shared_ptr<MODEL> model;
 
     if (database.find_one(model, criteria && odb::query<MODEL>::id == params["row-id"].as<Crails::Odb::id_type>()))

@@ -121,7 +121,11 @@ namespace Crails::Cms::Userspace
  
       if (avatar)
         initialize_avatar(user, avatar);
-      user.edit(Super::params[USER::scope]);
+      Data data = Super::params[USER::scope];
+
+      if (data["role"].exists())
+        data["role"].destroy(); // users don't choose their own role
+      user.edit(data);
       return true;
     }
 

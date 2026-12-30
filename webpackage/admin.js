@@ -19,6 +19,7 @@ import HtmlTextArea from "./admin/html_textarea.js";
 import {initializeHighlight} from "./admin/html_textarea.js";
 import UrlPickerDialog from "./admin/url_picker.js";
 import MultiplePictureInput from "./admin/page_editor/multiple_picture_input.js";
+import {imageUrl, imageAttributes, setImageSource, videoSources} from "./admin/media.js";
 import MenuEditor from "javascript-menu-editor";
 import indentjs from "indent.js";
 import initializeTranslatableInputs from "./admin/i18n_cms_input.js";
@@ -128,6 +129,7 @@ window.Cms = {
   inputs: {
     MultiplePictureInput: MultiplePictureInput,
   },
+  media: { imageUrl, imageAttributes, setImageSource, videoSources },
   initializers: {
     ContentTools:   initializeContentTools,
     Hljs:           initializeHighlight,

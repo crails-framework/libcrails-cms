@@ -11,10 +11,9 @@ namespace Crails::Cms::SiteMap
   {
     typedef typename TRAITS::IndexModel IndexModel;
 
-    UrlSet url_set() const override
+    UrlSet url_set(Crails::Odb::Connection& database) const override
     {
       const auto& routes = Crails::Cms::Routes::singleton::require();
-      Crails::Odb::ConnectionHandle database;
       odb::result<IndexModel> models;
       UrlSet urls;
 

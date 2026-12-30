@@ -9,6 +9,8 @@
 #include <ctime>
 #include <memory>
 
+namespace Crails::Odb { class Connection; }
+
 namespace Crails::Cms::SiteMap
 {
   struct Url
@@ -24,14 +26,15 @@ namespace Crails::Cms::SiteMap
   struct Index
   {
     virtual ~Index() {}
-    virtual UrlSet url_set() const = 0;
-    void render(const std::string& host_url, RenderTarget&) const;
-    void merge(Data) const;
+    // Query through this connection: it reaches the database of the current request
+    virtual UrlSet url_set(Crails::Odb::Connection&) const = 0;
+    void render(const std::string& host_url, RenderTarget&, Crails::Odb::Connection&) const;
+    void merge(Data, Crails::Odb::Connection&) const;
   };
 
   struct Map : public std::map<std::string, std::unique_ptr<Index>>
   {
-    void render(const std::string& host_url, RenderTarget&) const;
-    void merge(Data) const;
+    void render(const std::string& host_url, RenderTarget&, Crails::Odb::Connection&) const;
+    void merge(Data, Crails::Odb::Connection&) const;
   };
 }
