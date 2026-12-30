@@ -1,5 +1,5 @@
 #include "sluggable.hpp"
-#include <crails/utils/string.hpp>
+#include <crails/utils/semantics.hpp>
 #include <crails/url.hpp>
 #include <crails/i18n.hpp>
 
@@ -9,11 +9,7 @@ using namespace Crails::Cms;
 
 string Sluggable::slug_from_title(const string& title) const
 {
-  return Url::encode(
-    dasherize(
-      title
-    )
-  );
+  return Url::encode(slugify(title));
 }
 
 string Sluggable::slug_from_title(const i18n::String& title) const

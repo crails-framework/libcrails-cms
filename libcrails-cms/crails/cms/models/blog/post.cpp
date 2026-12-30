@@ -36,7 +36,7 @@ string Crails::Cms::BlogPost::slug_from_title(const std::string& title) const
   auto tm = *std::localtime(&t);
 
   slug << put_time(&tm, "%d-%m-%Y") << '-';
-  slug << Crails::Url::encode(Crails::dasherize(title));
+  slug << Crails::Url::encode(Crails::slugify(title));
   return slug.str();
 }
 
