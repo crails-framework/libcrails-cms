@@ -24,6 +24,13 @@
   max-width: 50%;
 }
 
+.ck-content .image.image-style-right-side {
+  float: right;
+  margin-top: 0;
+  margin-left: var(--ck-image-style-spacing);
+  max-width: 50%;
+}
+
 .ck-editor__top {
   margin: 1em 0 0 !important;
 }

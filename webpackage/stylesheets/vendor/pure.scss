@@ -20,7 +20,7 @@ figure {
     text-align: center;
   }
 
-  &.image-style-side {
+  &.image-style-side, &.image-style-right-side {
     float: right;
     margin-left: 1em;
   }
