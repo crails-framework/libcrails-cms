@@ -53,7 +53,11 @@ namespace Crails::Cms
     bool is_admin() const { return role == AdminRole; }
     void set_email(const std::string& value) { this->email = value; }
     const std::string& get_email() const { return email; }
-    void set_password(const std::string& value) { password = Crails::Cms::Password(value); }
+    void set_password(const std::string& value)
+    {
+      password = Crails::Cms::Password(value);
+      set_sign_in_at(0);
+    }
     const std::string& get_firstname() const { return firstname; }
     void set_firstname(const std::string& value) { firstname = value; }
     const std::string& get_lastname() const { return lastname; }
