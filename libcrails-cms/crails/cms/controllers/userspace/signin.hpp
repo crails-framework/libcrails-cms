@@ -51,15 +51,17 @@ namespace Crails::Cms
   private:
     std::shared_ptr<UserModel> find_user() override
     {
+      static const Crails::Cms::Password anon_password(std::string("trololo"));
+      const std::string          password = Super::params["password"].template as<std::string>();
+      Crails::Cms::Password      user_hash;
       std::shared_ptr<UserModel> user;
-      Crails::Password password(Super::params["password"].template as<std::string>());
 
       Super::database.find_one(
         user,
-        odb::query<UserModel>::email == Super::params["email"].template as<std::string>() &&
-        odb::query<UserModel>::password == password.c_str()
+        odb::query<UserModel>::email == Super::params["email"].template as<std::string>()
       );
-      return user;
+      user_hash = user ? Crails::Cms::Password::from_hash(user->get_password()) : anon_password;
+      return user_hash == password ? user : nullptr;
     }
   };
 }

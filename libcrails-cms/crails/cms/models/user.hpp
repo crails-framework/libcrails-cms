@@ -14,6 +14,25 @@ namespace Crails::Cms
     VisitorRole
   };
 
+  struct Password : public Crails::Password
+  {
+    Password() = default;
+    Password(const std::string& plain) { Crails::Password::operator=(plain); }
+
+    static Password from_hash(const std::string& hash)
+    {
+      Password password;
+      password.assign(hash);
+      return password;
+    }
+
+    const PasswordEncryption& encryption() const override
+    {
+      static const Crails::SolidArgonPasswordEncryption encrypter;
+      return encrypter;
+    }
+  };
+
   #pragma db object abstract
   class User : public Crails::Odb::Model, public Crails::AuthenticableModel
   {
@@ -34,7 +53,7 @@ namespace Crails::Cms
     bool is_admin() const { return role == AdminRole; }
     void set_email(const std::string& value) { this->email = value; }
     const std::string& get_email() const { return email; }
-    void set_password(const std::string& value) { password = Crails::Password(value); }
+    void set_password(const std::string& value) { password = Crails::Cms::Password(value); }
     const std::string& get_firstname() const { return firstname; }
     void set_firstname(const std::string& value) { firstname = value; }
     const std::string& get_lastname() const { return lastname; }
