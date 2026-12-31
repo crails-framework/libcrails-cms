@@ -1,6 +1,7 @@
 #pragma once
 #include <crails/signin/session_controller.hpp>
 #include <crails/signin/password.hpp>
+#include <crails/oauth/controller.hpp>
 #include <crails/i18n.hpp>
 #include <crails/url.hpp>
 #include "../../auth_providers.hpp"
@@ -38,11 +39,10 @@ namespace Crails::Cms
 
     void on_session_created() override
     {
+      const std::string destination = local_destination();
+
       Super::session["auth_provider"].destroy();
-      if (Super::params["redirect_to"].exists())
-        Super::redirect_to(Super::params["redirect_to"].template as<std::string>());
-      else
-        Super::redirect_to("/");
+      Super::redirect_to(destination.empty() ? std::string("/") : destination);
     }
 
     void on_session_destroyed() override
@@ -56,9 +56,11 @@ namespace Crails::Cms
 
     void on_session_not_created() override
     {
+      const std::string destination = local_destination();
+
       Super::flash["error"] = i18n::t("session.invalid-credentials");
-      if (Super::params["redirect_to"].exists())
-        Super::redirect_to(Super::params["redirect_to"].template as<std::string>());
+      if (!destination.empty())
+        Super::redirect_to(destination);
       else
       {
         Super::response.set_status_code(Crails::HttpStatus::unprocessable_entity);
@@ -67,6 +69,13 @@ namespace Crails::Cms
     }
 
   private:
+    std::string local_destination()
+    {
+      const std::string path = Super::params["redirect_to"].template defaults_to<std::string>("");
+
+      return Crails::OAuth::detail::is_local_path(path) ? path : std::string();
+    }
+
     std::shared_ptr<UserModel> find_user() override
     {
       static const Crails::Cms::Password anon_password(std::string("trololo"));
