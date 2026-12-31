@@ -3,6 +3,7 @@
 #include "../../../routes.hpp"
 #include "../../../models/user.hpp"
 #include "../../../views/style.hpp"
+#include "../../../auth_providers.hpp"
 
 const Crails::Cms::Style* style = Crails::Cms::Style::singleton::get();
 const Crails::Cms::LocalRoute route = Crails::Cms::LocalRoute(vars);
@@ -26,6 +27,7 @@ using namespace Crails::Cms;
     <%= form.text_field("email", &Crails::Cms::User::get_email) %>
   <% yields-end %>
 
+  <% if (Crails::Cms::AuthProviders::instance().password_signin_enabled()) do -%>
   <%= style->form_group() yields %>
     <%= form.label_for("password", i18n::t("form.label.password")) %>
     <%= form.password_field("password", std::string()) %>
@@ -35,6 +37,7 @@ using namespace Crails::Cms;
     <%= form.label_for("password-confirm", i18n::t("form.label.password-confirm")) %>
     <%= form.password_field("password-confirm", std::string()) %>
   <% yields-end %>
+  <% end -%>
 
   <%= style->form_group() yields %>
     <%= form.label_for("role", i18n::t("form.label.role")) %>

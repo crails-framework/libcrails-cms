@@ -1,5 +1,6 @@
 #pragma once
 #include "../userspace.hpp"
+#include "../../auth_providers.hpp"
 #include <crails/params.hpp>
 #include <crails/image.hpp>
 
@@ -18,8 +19,13 @@ namespace Crails::Cms::Userspace
     void initialize()
     {
       Super::initialize();
-      if (!require_logged_user() && Super::get_current_user() != nullptr)
-        Super::redirect_to_userspace_home();
+      if (!require_logged_user())
+      {
+        if (!AuthProviders::instance().password_signin_enabled())
+          Super::respond_with(Crails::HttpStatus::forbidden);
+        else if (Super::get_current_user() != nullptr)
+          Super::redirect_to_userspace_home();
+      }
     }
 
     void show()
@@ -125,6 +131,9 @@ namespace Crails::Cms::Userspace
 
       if (data["role"].exists())
         data["role"].destroy(); // users don't choose their own role
+      // providers match accounts by address: users don't take one they haven't proved
+      if (data["email"].exists() && require_logged_user() && !AuthProviders::instance().list().empty())
+        data["email"].destroy();
       user.edit(data);
       return true;
     }

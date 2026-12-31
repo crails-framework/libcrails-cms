@@ -1,4 +1,6 @@
 #include "style.hpp"
+#include "../auth_providers.hpp"
+#include <crails/url.hpp>
 #include "../autogen/assets.hpp"
 #include <crails/icons.hpp>
 #include <crails/i18n.hpp>
@@ -77,6 +79,31 @@ string Cms::Style::form_group(const Cms::ClassList& classes, function<string()> 
 string Cms::Style::signin_button(const std::string& form_id) const
 {
   return admin_submit_button(form_id);
+}
+
+string Cms::Style::signin_providers(const string& return_to) const
+{
+  const auto& providers = AuthProviders::instance().list();
+  // there is no point in coming back to the sign-in form
+  const bool from_signin = return_to == "/session" || return_to.rfind("/session/", 0) == 0;
+  const string query = "?return_to=" + Url::encode(from_signin ? string("/") : return_to);
+
+  if (providers.empty())
+    return string();
+  return HtmlTemplate::tag("div", {{"class", "signin-providers"}}, [this, &providers, &query]() -> string
+  {
+    string links;
+
+    for (const AuthProvider& provider : providers)
+    {
+      links += HtmlTemplate::tag("a", {
+        {"class", button_classes()},
+        {"href", provider.path() + query},
+        {"data-turbo", "false"}
+      }, [&provider]() { return HtmlTemplate::html_escape(provider.label); });
+    }
+    return links;
+  });
 }
 
 string Cms::Style::admin_form_actions(function<string()> yield) const

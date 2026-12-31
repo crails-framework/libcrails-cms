@@ -2,6 +2,8 @@
 #include <crails/signin/session_controller.hpp>
 #include <crails/signin/password.hpp>
 #include <crails/i18n.hpp>
+#include <crails/url.hpp>
+#include "../../auth_providers.hpp"
 
 namespace Crails::Cms
 {
@@ -20,11 +22,23 @@ namespace Crails::Cms
 
     void new_()
     {
-      Super::render("session/new");
+      const AuthProviders& providers = AuthProviders::instance();
+
+      if (!providers.password_signin_enabled() && providers.list().size() == 1)
+      {
+        std::string destination = providers.list().front().path();
+
+        if (Super::params["redirect_to"].exists())
+          destination += "?return_to=" + Crails::Url::encode(Super::params["redirect_to"].template as<std::string>());
+        Super::redirect_to(destination);
+      }
+      else
+        Super::render("session/new");
     }
 
     void on_session_created() override
     {
+      Super::session["auth_provider"].destroy();
       if (Super::params["redirect_to"].exists())
         Super::redirect_to(Super::params["redirect_to"].template as<std::string>());
       else
@@ -33,7 +47,11 @@ namespace Crails::Cms
 
     void on_session_destroyed() override
     {
-      Super::redirect_to("/");
+      const std::string name = Super::session["auth_provider"].template defaults_to<std::string>("");
+      const AuthProvider* provider = AuthProviders::instance().find(name);
+
+      Super::session["auth_provider"].destroy();
+      Super::redirect_to(provider ? provider->path() + "/logout" : std::string("/"));
     }
 
     void on_session_not_created() override
@@ -56,6 +74,8 @@ namespace Crails::Cms
       Crails::Cms::Password      user_hash;
       std::shared_ptr<UserModel> user;
 
+      if (!AuthProviders::instance().password_signin_enabled())
+        return nullptr;
       Super::database.find_one(
         user,
         odb::query<UserModel>::email == Super::params["email"].template as<std::string>()

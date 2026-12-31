@@ -4,10 +4,12 @@
 #include "../../../models/user.hpp"
 #include "../../../models/settings.hpp"
 #include "../../../views/style.hpp"
+#include "../../../auth_providers.hpp"
 
 const Crails::Cms::Style*    style = Crails::Cms::Style::singleton::get();
 const Crails::Cms::User&     @user;
 const Crails::Cms::Settings& @settings;
+const Crails::Cms::AuthProviders& providers = Crails::Cms::AuthProviders::instance();
 
 Crails::FormBuilder<Crails::Cms::User> user_form = Crails::FormBuilder<Crails::Cms::User>(this, user);
 Crails::FormBuilder<Crails::Cms::Settings> settings_form = Crails::FormBuilder<Crails::Cms::Settings>(this, settings);
@@ -20,6 +22,7 @@ using namespace Crails::Cms;
   {"method", "post"},
   {"action", "/admin/wizard"},
   {"class", style->form_classes()}}) yields %>
+  <% if (!providers.account_creator()) do -%>
   <div class="wizard-part wizard-user">
     <h3><%= i18n::t("admin.wizard.user") %></h3>
 
@@ -28,6 +31,7 @@ using namespace Crails::Cms;
       <%= user_form.text_field("email", &Crails::Cms::User::get_email) %>
     <% yields-end %>
 
+    <% if (providers.password_signin_enabled()) do -%>
     <%= style->form_group() yields %>
       <%= user_form.label_for("password", i18n::t("form.label.password")) %>
       <%= user_form.password_field("password", std::string()) %>
@@ -37,7 +41,9 @@ using namespace Crails::Cms;
       <%= user_form.label_for("password-confirm", i18n::t("form.label.password-confirm")) %>
       <%= user_form.password_field("password-confirm", std::string()) %>
     <% yields-end %>
+    <% end -%>
   </div>
+  <% end -%>
 
   <div class="wizard-part wizard-settings">
     <h3><%= i18n::t("admin.menu.settings") %></h3>

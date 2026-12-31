@@ -4,6 +4,8 @@
 # include <crails/router.hpp>
 # include <crails/signin/session_controller.hpp>
 # include "local_route.hpp"
+# include "auth_providers.hpp"
+# include <crails/getenv.hpp>
 
 # define libcrails_cms_admin_crud(path, controller) \
   match_action("GET",    std::string(path), controller, index) \
@@ -205,6 +207,37 @@ namespace Crails::Cms
         router.signin_actions("/", CONTROLLER)
               .match_action("GET", "/new", CONTROLLER, new_);
       });
+    }
+
+    // CONTROLLER is a Crails::Cms::OAuthController: see AuthProvider
+    template<typename CONTROLLER>
+    void register_auth_provider(Crails::Router& router, AuthProvider provider)
+    {
+      const std::string path = provider.path();
+
+      AuthProviders::instance().add(std::move(provider));
+      router.scope(path, [&]()
+      {
+        set_path_for<CONTROLLER>(router);
+        router.match_action("GET", "/",         CONTROLLER, create)
+              .match_action("GET", "/callback", CONTROLLER, callback)
+              .match_action("GET", "/logout",   CONTROLLER, logout);
+      });
+    }
+
+    // Does nothing unless the environment describes a provider: see oidc_provider_from_environment.
+    // CONTROLLER is a Crails::Cms::OAuthController for Crails::OAuth::OpenIdConnect.
+    template<typename CONTROLLER>
+    void register_oidc_provider_from_environment(Crails::Router& router)
+    {
+      auto provider = oidc_provider_from_environment();
+
+      if (provider)
+      {
+        register_auth_provider<CONTROLLER>(router, std::move(*provider));
+        if (Crails::getenv("OIDC_PASSWORD_SIGNIN") != "1")
+          AuthProviders::instance().disable_password_signin();
+      }
     }
 
     template<typename CONTROLLER>
