@@ -73,6 +73,15 @@ namespace Crails::Cms
     {
       if (Super::edit_resource(model, data))
       {
+        ValidationErrors validations(std::vector<ValidationError>{
+          Super::validate_uniqueness(model, "email", odb::query<Model>::email == model.get_email())
+        });
+
+        if (!validations)
+        {
+          Super::received_flash["warning"] = validations.to_html_list();
+          return false;
+        }
         if (data["groups"].exists())
           update_groups(model, data["groups"].to_vector<Crails::Odb::id_type>());
         return true;

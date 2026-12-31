@@ -70,6 +70,7 @@ namespace Crails::Cms
     virtual std::vector<Crails::Odb::id_type> get_group_ids() const = 0;
 
   private:
+    #pragma db unique
     std::string email;
     std::string password;
     std::string firstname, lastname;
