@@ -12,7 +12,7 @@ static time_t latest_update_for(const UrlSet& urls)
 {
   time_t result = 0;
 
-  for (const Url& url : urls)
+  for (const auto& url : urls)
   {
     if (url.updated_at > result)
       result = url.updated_at;
